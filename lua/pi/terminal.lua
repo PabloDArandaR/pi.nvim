@@ -62,6 +62,27 @@ local function cleanup()
 	state.win, state.buf, state.job = nil, nil, nil
 end
 
+-- Called when the pi process exits.
+-- Clean exit (code 0): tear everything down.
+-- Failure: keep the window open so the error output is visible, and let the
+-- user dismiss it with q / <Esc>. Without this, a fast-failing pi just "flashes".
+local function on_exit(code)
+	state.job = nil
+	if code == 0 or not is_win_valid() then
+		cleanup()
+		return
+	end
+	vim.notify("pi exited with code " .. code .. " (press q or <Esc> to close)", vim.log.levels.ERROR)
+	if state.buf and vim.api.nvim_buf_is_valid(state.buf) then
+		vim.api.nvim_buf_set_keymap(state.buf, "n", "q", "", { callback = M.kill, noremap = true, silent = true })
+		vim.api.nvim_buf_set_keymap(state.buf, "n", "<Esc>", "", { callback = M.kill, noremap = true, silent = true })
+	end
+	if is_win_valid() then
+		vim.api.nvim_set_current_win(state.win)
+		vim.cmd("stopinsert")
+	end
+end
+
 -- Launch a fresh pi process with `extra` (list) appended to the configured args.
 local function start(extra)
 	state.buf = vim.api.nvim_create_buf(false, true)
@@ -73,11 +94,14 @@ local function start(extra)
 
 	state.job = vim.fn.jobstart(cmd, {
 		term = true,
-		on_exit = vim.schedule_wrap(cleanup),
+		on_exit = vim.schedule_wrap(function(_, code)
+			on_exit(code)
+		end),
 	})
-	vim.api.nvim_buf_set_name(state.buf, "pi://" .. state.buf)
-	if config.options.start_insert then
-		vim.cmd("startinsert")
+	if state.job <= 0 then
+		vim.notify("pi: failed to start '" .. config.options.cmd .. "' (jobstart returned " .. state.job .. ")", vim.log.levels.ERROR)
+		state.job = nil
+		cleanup()
 	end
 end
 
