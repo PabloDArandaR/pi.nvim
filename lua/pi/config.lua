@@ -1,7 +1,7 @@
 local M = {}
 
 ---@class pi.WindowOpts
----@field layout "float"|"vertical"|"horizontal"
+---@field layout "float"|"vertical"|"horizontal"|"buffer"
 ---@field width number   -- float: fraction of columns (0-1); split: fraction for vertical
 ---@field height number  -- float: fraction of lines (0-1); split: fraction for horizontal
 ---@field border string  -- float border style

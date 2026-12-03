@@ -10,10 +10,38 @@ local state = {
 	buf = nil,
 	win = nil,
 	job = nil,
+	prev_buf = nil, -- buffer shown before pi took over the window ("buffer" layout)
 }
 
+local function is_buffer_layout()
+	return config.options.window.layout == "buffer"
+end
+
 local function is_win_valid()
-	return state.win and vim.api.nvim_win_is_valid(state.win)
+	return state.win
+		and vim.api.nvim_win_is_valid(state.win)
+		and state.buf
+		and vim.api.nvim_win_get_buf(state.win) == state.buf
+end
+
+-- Close pi's window; in "buffer" layout restore the previous buffer instead.
+local function close_win()
+	if not is_win_valid() then
+		return
+	end
+	if is_buffer_layout() then
+		local prev = state.prev_buf
+		if not (prev and vim.api.nvim_buf_is_valid(prev) and prev ~= state.buf) then
+			local alt = vim.fn.bufnr("#")
+			prev = alt > 0 and vim.api.nvim_buf_is_valid(alt) and alt ~= state.buf and alt or nil
+		end
+		if not prev then
+			prev = vim.api.nvim_create_buf(true, false)
+		end
+		vim.api.nvim_win_set_buf(state.win, prev)
+	else
+		vim.api.nvim_win_hide(state.win)
+	end
 end
 
 local function is_running()
@@ -22,7 +50,14 @@ end
 
 local function open_window()
 	local w = config.options.window
-	if w.layout == "vertical" then
+	if w.layout == "buffer" then
+		state.win = vim.api.nvim_get_current_win()
+		local cur = vim.api.nvim_get_current_buf()
+		if cur ~= state.buf then
+			state.prev_buf = cur
+		end
+		vim.api.nvim_win_set_buf(state.win, state.buf)
+	elseif w.layout == "vertical" then
 		vim.cmd("botright vsplit")
 		state.win = vim.api.nvim_get_current_win()
 		vim.api.nvim_win_set_width(state.win, math.floor(vim.o.columns * w.width))
@@ -53,13 +88,11 @@ local function open_window()
 end
 
 local function cleanup()
-	if is_win_valid() then
-		vim.api.nvim_win_hide(state.win)
-	end
+	close_win()
 	if state.buf and vim.api.nvim_buf_is_valid(state.buf) then
 		vim.api.nvim_buf_delete(state.buf, { force = true })
 	end
-	state.win, state.buf, state.job = nil, nil, nil
+	state.win, state.buf, state.job, state.prev_buf = nil, nil, nil, nil
 end
 
 -- Called when the pi process exits.
@@ -85,7 +118,8 @@ end
 
 -- Launch a fresh pi process with `extra` (list) appended to the configured args.
 local function start(extra)
-	state.buf = vim.api.nvim_create_buf(false, true)
+	-- "buffer" layout: a normal listed buffer so it shows up in :ls / bufferline.
+	state.buf = vim.api.nvim_create_buf(is_buffer_layout(), true)
 	open_window()
 
 	local cmd = { config.options.cmd }
@@ -107,10 +141,8 @@ end
 
 -- Hide the window but keep the pi process running.
 function M.hide()
-	if is_win_valid() then
-		vim.api.nvim_win_hide(state.win)
-		state.win = nil
-	end
+	close_win()
+	state.win = nil
 end
 
 -- Toggle the pi terminal.

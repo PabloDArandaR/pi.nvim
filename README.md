@@ -47,7 +47,7 @@ require("pi").setup({
   cmd = "pi",            -- executable
   args = {},             -- extra args always passed to pi
   window = {
-    layout = "float",    -- "float" | "vertical" | "horizontal"
+    layout = "float",    -- "float" | "vertical" | "horizontal" | "buffer" (pi as a regular buffer in the current window)
     width = 0.85,        -- float: fraction of columns; vertical split: fraction of width
     height = 0.85,       -- float: fraction of lines;  horizontal split: fraction of height
     border = "rounded",
