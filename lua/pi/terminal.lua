@@ -11,10 +11,15 @@ local state = {
 	win = nil,
 	job = nil,
 	prev_buf = nil, -- buffer shown before pi took over the window ("buffer" layout)
+	layout = nil, -- layout the current window was opened with
 }
 
+local function current_layout()
+	return state.layout or config.options.window.layout
+end
+
 local function is_buffer_layout()
-	return config.options.window.layout == "buffer"
+	return current_layout() == "buffer"
 end
 
 local function is_win_valid()
@@ -48,24 +53,26 @@ local function is_running()
 	return state.buf and vim.api.nvim_buf_is_valid(state.buf) and state.job ~= nil
 end
 
-local function open_window()
+local function open_window(layout)
 	local w = config.options.window
-	if w.layout == "buffer" then
+	layout = layout or config.options.window.layout
+	state.layout = layout
+	if layout == "buffer" then
 		state.win = vim.api.nvim_get_current_win()
 		local cur = vim.api.nvim_get_current_buf()
 		if cur ~= state.buf then
 			state.prev_buf = cur
 		end
 		vim.api.nvim_win_set_buf(state.win, state.buf)
-	elseif w.layout == "vertical" then
+	elseif layout == "vertical" then
 		vim.cmd("botright vsplit")
 		state.win = vim.api.nvim_get_current_win()
-		vim.api.nvim_win_set_width(state.win, math.floor(vim.o.columns * w.width))
+		vim.api.nvim_win_set_width(state.win, math.floor(vim.o.columns * w.split_width))
 		vim.api.nvim_win_set_buf(state.win, state.buf)
-	elseif w.layout == "horizontal" then
+	elseif layout == "horizontal" then
 		vim.cmd("botright split")
 		state.win = vim.api.nvim_get_current_win()
-		vim.api.nvim_win_set_height(state.win, math.floor(vim.o.lines * w.height))
+		vim.api.nvim_win_set_height(state.win, math.floor(vim.o.lines * w.split_height))
 		vim.api.nvim_win_set_buf(state.win, state.buf)
 	else -- float
 		local width = math.floor(vim.o.columns * w.width)
@@ -117,10 +124,11 @@ local function on_exit(code)
 end
 
 -- Launch a fresh pi process with `extra` (list) appended to the configured args.
-local function start(extra)
+local function start(extra, layout)
 	-- "buffer" layout: a normal listed buffer so it shows up in :ls / bufferline.
+	state.layout = layout
 	state.buf = vim.api.nvim_create_buf(is_buffer_layout(), true)
-	open_window()
+	open_window(layout)
 
 	local cmd = { config.options.cmd }
 	vim.list_extend(cmd, config.options.args)
@@ -143,20 +151,27 @@ end
 function M.hide()
 	close_win()
 	state.win = nil
+	-- keep state.layout so a hidden session knows how it was opened
 end
 
 -- Toggle the pi terminal.
 -- With no `extra`: show/hide the reusable session (starting it if needed).
 -- With `extra` (list of CLI args): always start a fresh session with those args.
 ---@param extra string[]|nil
-function M.toggle(extra)
+---@param layout "float"|"vertical"|"horizontal"|"buffer"|nil  override config.window.layout
+function M.toggle(extra, layout)
 	if not extra then
 		if is_win_valid() then
+			local was = state.layout
 			M.hide()
+			-- Asked for a different layout than what's showing: re-open there instead of just hiding.
+			if layout and layout ~= was and is_running() then
+				open_window(layout)
+			end
 		elseif is_running() then
-			open_window()
+			open_window(layout)
 		else
-			start(nil)
+			start(nil, layout)
 		end
 		return
 	end
@@ -166,7 +181,7 @@ function M.toggle(extra)
 	else
 		M.hide()
 	end
-	start(extra)
+	start(extra, layout)
 end
 
 -- Send a running pi session to the background and terminate it.

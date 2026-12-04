@@ -45,7 +45,19 @@ function M.with_current_file()
 	terminal.toggle({ "@" .. vim.fn.fnamemodify(file, ":.") })
 end
 
+--- Toggle pi in a side pane (vertical split), regardless of configured layout.
+function M.toggle_pane()
+	terminal.toggle(nil, "vertical")
+end
+
+--- Toggle pi in a floating window, regardless of configured layout.
+function M.toggle_float()
+	terminal.toggle(nil, "float")
+end
+
 local actions = {
+	toggle_pane = { M.toggle_pane, "pi: toggle in side pane" },
+	toggle_float = { M.toggle_float, "pi: toggle in float" },
 	toggle = { M.toggle, "pi: toggle" },
 	resume = { M.resume, "pi: resume (browse/rename/delete sessions)" },
 	new_named = { M.new_named, "pi: new named session" },
@@ -73,6 +85,8 @@ local function create_commands()
 		end
 	end, { nargs = "*", desc = "Toggle pi (optionally with CLI args)" })
 
+	vim.api.nvim_create_user_command("PiPane", M.toggle_pane, { desc = "Toggle pi in a side pane" })
+	vim.api.nvim_create_user_command("PiFloat", M.toggle_float, { desc = "Toggle pi in a floating window" })
 	vim.api.nvim_create_user_command("PiResume", M.resume, { desc = "Browse/switch pi sessions" })
 	vim.api.nvim_create_user_command("PiContinue", M.continue, { desc = "Continue last pi session" })
 	vim.api.nvim_create_user_command("PiNew", M.new_named, { desc = "New named pi session" })

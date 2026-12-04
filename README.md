@@ -48,8 +48,10 @@ require("pi").setup({
   args = {},             -- extra args always passed to pi
   window = {
     layout = "float",    -- "float" | "vertical" | "horizontal" | "buffer" (pi as a regular buffer in the current window)
-    width = 0.85,        -- float: fraction of columns; vertical split: fraction of width
-    height = 0.85,       -- float: fraction of lines;  horizontal split: fraction of height
+    width = 0.85,        -- float: fraction of columns
+    height = 0.85,       -- float: fraction of lines
+    split_width = 0.4,   -- "vertical" pane: fraction of columns
+    split_height = 0.4,  -- "horizontal" pane: fraction of lines
     border = "rounded",
     title = " pi ",
   },
@@ -60,6 +62,8 @@ require("pi").setup({
     new_named    = "<leader>pn",
     continue     = "<leader>pc",
     current_file = "<leader>pf",
+    toggle_pane  = "<leader>pv",  -- force side pane
+    toggle_float = "<leader>pF",  -- force float
   },
 })
 ```
@@ -69,6 +73,8 @@ require("pi").setup({
 | Command | Action |
 |---|---|
 | `:Pi [args]` | Toggle pi. With args, starts a fresh session passing them to `pi`. |
+| `:PiPane` | Toggle pi in a side pane (vertical split), whatever `window.layout` is. |
+| `:PiFloat` | Toggle pi in a floating window. Running a different one than is showing moves the same session. |
 | `:PiResume` | Open pi's session picker (`pi -r`): list, switch, rename, delete. |
 | `:PiContinue` | Continue the most recent session (`pi -c`). |
 | `:PiNew` | Prompt for a name and start a fresh named session. |

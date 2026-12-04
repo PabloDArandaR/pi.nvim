@@ -2,8 +2,10 @@ local M = {}
 
 ---@class pi.WindowOpts
 ---@field layout "float"|"vertical"|"horizontal"|"buffer"
----@field width number   -- float: fraction of columns (0-1); split: fraction for vertical
----@field height number  -- float: fraction of lines (0-1); split: fraction for horizontal
+---@field width number   -- float: fraction of columns (0-1)
+---@field height number  -- float: fraction of lines (0-1)
+---@field split_width number   -- vertical pane: fraction of columns
+---@field split_height number  -- horizontal pane: fraction of lines
 ---@field border string  -- float border style
 ---@field title string
 
@@ -22,6 +24,8 @@ M.defaults = {
 		layout = "float",
 		width = 0.85,
 		height = 0.85,
+		split_width = 0.4, -- vertical pane: fraction of columns
+		split_height = 0.4, -- horizontal pane: fraction of lines
 		border = "rounded",
 		title = " pi ",
 	},
@@ -32,6 +36,8 @@ M.defaults = {
 		new_named = "<leader>pn",
 		continue = "<leader>pc",
 		current_file = "<leader>pf",
+		toggle_pane = "<leader>pv",
+		toggle_float = "<leader>pF",
 	},
 }
 
